@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040b17" />
+  <title>EDINUN · Bienvenida Holográfica en Realidad Aumentada</title>
+  <meta name="description" content="Escanea el código QR y conoce a nuestro anfitrión holográfico de bienvenida a EDINUN en Realidad Aumentada." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Escenario Principal WebAR -->
+  <div id="ar-stage">
+    <!-- Video en vivo de la cámara trasera -->
+    <video id="ar-video" autoplay playsinline muted></video>
+
+    <!-- Fondo futurista cuando se ejecuta sin cámara (Modo Vista Previa) -->
+    <div id="virtual-studio-bg">
+      <div class="studio-glow"></div>
+      <div class="studio-grid"></div>
+    </div>
+
+    <!-- Canvas WebGL Three.js del Holograma -->
+    <canvas id="hologram-canvas"></canvas>
+  </div>
+
+  <!-- Marco / Retícula de Visor AR -->
+  <div id="ar-reticle" class="ar-reticle" aria-hidden="true">
+    <div class="reticle-corner tl"></div>
+    <div class="reticle-corner tr"></div>
+    <div class="reticle-corner bl"></div>
+    <div class="reticle-corner br"></div>
+  </div>
+
+  <!-- Guía de Escaneo QR cuando está activo el modo "Anclar a QR" -->
+  <div id="qr-scan-guide" aria-hidden="true">
+    <span class="qr-guide-label">Apunta al código QR de EDINUN</span>
+  </div>
+
+  <!-- Notificación Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Portal de Bienvenida (requerido en móviles para desbloquear cámara + voz) -->
+  <section id="welcome-portal" aria-label="Inicio de experiencia AR EDINUN">
+    <div class="portal-card">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span>EDINUN · REALIDAD AUMENTADA</span>
+      </div>
+
+      <div class="portal-preview">
+        <img id="portal-preview-img" class="portal-avatar" src="assets/personaje-edinun.png" alt="Anfitrión holográfico de EDINUN" />
+      </div>
+
+      <h1 class="portal-title">¡Bienvenido a EDINUN!</h1>
+      <p class="portal-desc">
+        Activa tu cámara para proyectar a nuestro anfitrión en un <strong>holograma 3D</strong> y escuchar su mensaje de bienvenida.
+      </p>
+
+      <div class="portal-actions">
+        <button id="btn-start-ar" class="btn-primary" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span>Iniciar Holograma AR</span>
+        </button>
+
+        <button id="btn-start-preview" class="btn-secondary" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+            <polyline points="2 17 12 22 22 17"/>
+            <polyline points="2 12 12 17 22 12"/>
+          </svg>
+          <span>Modo Vista Previa (Sin cámara)</span>
+        </button>
+      </div>
+
+      <div class="portal-footer">
+        <span>Compatible con iOS y Android</span>
+        <a class="portal-link" href="qr-edinun.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3"/>
+          </svg>
+          Ver / Imprimir QR
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD Activo durante la Proyección Holográfica -->
+  <header id="ar-hud" aria-label="Controles del Holograma AR">
+    <div class="hud-top">
+      <div class="hud-badge">
+        <span class="brand-dot"></span>
+        <span class="hud-logo-text">EDINUN <span>AR</span></span>
+        <span id="hud-status-text" class="hud-status">HOLOGRAMA ACTIVO</span>
+      </div>
+
+      <div class="hud-top-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Silenciar o activar voz" aria-label="Activar o silenciar audio">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <a class="icon-btn" href="qr-edinun.html" title="Ver código QR imprimible" aria-label="Ver código QR imprimible">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <!-- Tarjeta de Diálogo Holográfico -->
+      <div class="speech-card">
+        <div class="speech-header">
+          <span class="speaker-tag">
+            <span>ANFITRIÓN HOLOGRÁFICO · EDINUN</span>
+          </span>
+          <div id="wave-bars" class="wave-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <p id="speech-text" class="speech-text">Inicializando proyección holográfica de EDINUN...</p>
+      </div>
+
+      <!-- Acciones Rápidas -->
+      <div class="controls-dock">
+        <button id="btn-replay-welcome" class="chip-btn gold-accent" type="button">
+          🔊 Repetir Bienvenida
+        </button>
+        <button id="btn-about-edinun" class="chip-btn" type="button">
+          ✨ Sobre EDINUN
+        </button>
+        <button id="btn-holo-style" class="chip-btn" type="button">
+          💎 Estilo: AR Vivo
+        </button>
+        <button id="btn-qr-anchor" class="chip-btn" type="button">
+          📡 Anclar a QR
+        </button>
+        <button id="btn-rebeam" class="chip-btn" type="button">
+          ⚡ Reproyectar
+        </button>
+      </div>
+
+      <p class="gesture-hint">Arrastra para girar · Pellizca o usa la rueda para escalar · Doble toque para centrar</p>
+    </div>
+  </header>
+
+  <!-- Dependencias ligeras (compatibles con HTTPS, localhost y file://) -->
+  <script src="assets/personaje-data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

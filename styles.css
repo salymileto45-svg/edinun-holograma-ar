@@ -1,0 +1,757 @@
+/* ==========================================================================
+   EDINUN · Holograma AR — Estilos Futuristic HUD & Spatial WebAR
+   ========================================================================== */
+
+:root {
+  --bg-deep: #040b17;
+  --bg-navy: #0a1830;
+  --cyan: #00f0ff;
+  --cyan-soft: rgba(0, 240, 255, 0.22);
+  --cyan-border: rgba(0, 240, 255, 0.42);
+  --gold: #f4c553;
+  --gold-soft: rgba(244, 197, 83, 0.2);
+  --text-main: #eef9ff;
+  --text-muted: rgba(206, 235, 255, 0.74);
+  --glass: rgba(6, 18, 38, 0.64);
+  --glass-strong: rgba(5, 14, 30, 0.84);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* ==========================================================================
+   Capas de Cámara AR, Fondo Virtual y Canvas 3D
+   ========================================================================== */
+
+#ar-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #0d2244 0%, #050d1c 62%, #02060e 100%);
+}
+
+#ar-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  z-index: 1;
+}
+
+#ar-video.active {
+  opacity: 1;
+}
+
+/* Fondo futurista de respaldo cuando se usa Modo Vista Previa (sin cámara) */
+#virtual-studio-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  overflow: hidden;
+}
+
+#virtual-studio-bg.hidden {
+  opacity: 0;
+}
+
+.studio-glow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(92vw, 620px);
+  height: min(92vw, 620px);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(0, 240, 255, 0.2) 0%,
+    rgba(244, 197, 83, 0.08) 38%,
+    rgba(0, 240, 255, 0) 72%
+  );
+  filter: blur(18px);
+  animation: pulseAmbient 4.5s ease-in-out infinite;
+}
+
+.studio-grid {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -14%;
+  height: 58%;
+  background-image:
+    linear-gradient(to right, rgba(0, 240, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.16) 1px, transparent 1px);
+  background-size: 46px 46px;
+  transform: perspective(560px) rotateX(68deg);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 15%, transparent 92%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 15%, transparent 92%);
+  animation: gridDrift 8s linear infinite;
+}
+
+@keyframes gridDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 46px; }
+}
+
+@keyframes pulseAmbient {
+  0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.07); }
+}
+
+#hologram-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  display: block;
+}
+
+/* ==========================================================================
+   Retícula / Visor AR y Escáner QR
+   ========================================================================== */
+
+.ar-reticle {
+  position: fixed;
+  inset: 14px;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.ar-reticle.visible {
+  opacity: 1;
+}
+
+.reticle-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(0, 240, 255, 0.52);
+  border-style: solid;
+}
+
+.reticle-corner.tl {
+  top: var(--safe-top);
+  left: 0;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 6px;
+}
+
+.reticle-corner.tr {
+  top: var(--safe-top);
+  right: 0;
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: 6px;
+}
+
+.reticle-corner.bl {
+  bottom: var(--safe-bottom);
+  left: 0;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 6px;
+}
+
+.reticle-corner.br {
+  bottom: var(--safe-bottom);
+  right: 0;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 6px;
+}
+
+/* Marco guía cuando el modo "Anclar a QR" busca un código QR */
+#qr-scan-guide {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  width: min(58vw, 240px);
+  height: min(58vw, 240px);
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  pointer-events: none;
+  display: none;
+  border: 1.5px dashed rgba(0, 240, 255, 0.55);
+  border-radius: 18px;
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.16) inset;
+}
+
+#qr-scan-guide.searching {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+
+#qr-scan-guide::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  box-shadow: 0 0 12px var(--cyan);
+  animation: qrLaser 2.2s ease-in-out infinite;
+}
+
+@keyframes qrLaser {
+  0%, 100% { top: 10%; opacity: 0.55; }
+  50% { top: 86%; opacity: 1; }
+}
+
+.qr-guide-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: rgba(3, 12, 26, 0.8);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+}
+
+/* ==========================================================================
+   Pantalla de Bienvenida / Portal Inicial
+   ========================================================================== */
+
+#welcome-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(0, 240, 255, 0.16) 0%, transparent 55%),
+    radial-gradient(circle at 50% 85%, rgba(244, 197, 83, 0.12) 0%, transparent 52%),
+    linear-gradient(165deg, #061226 0%, #030812 100%);
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+  overflow-y: auto;
+}
+
+#welcome-portal.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.portal-card {
+  width: 100%;
+  max-width: 410px;
+  background: linear-gradient(180deg, rgba(10, 27, 56, 0.78) 0%, rgba(5, 14, 30, 0.92) 100%);
+  border: 1px solid var(--cyan-border);
+  border-radius: 26px;
+  padding: 26px 24px 22px;
+  text-align: center;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 36px rgba(0, 240, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(244, 197, 83, 0.45);
+  background: rgba(244, 197, 83, 0.1);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  animation: blinkDot 1.8s ease-in-out infinite;
+}
+
+@keyframes blinkDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.portal-preview {
+  position: relative;
+  width: 148px;
+  height: 182px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.portal-preview::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 116px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 240, 255, 0.65) 0%, rgba(0, 240, 255, 0) 72%);
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+}
+
+.portal-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 240, 255, 0.1) 4px
+  );
+  pointer-events: none;
+  border-radius: 16px;
+}
+
+.portal-avatar {
+  position: relative;
+  height: 168px;
+  width: auto;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 0 12px rgba(0, 240, 255, 0.68))
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.5));
+  animation: floatPreview 3.2s ease-in-out infinite;
+}
+
+@keyframes floatPreview {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.portal-title {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #ffffff 0%, #99f7ff 58%, #f4c553 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.portal-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+.portal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary {
+  width: 100%;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #031120;
+  background: linear-gradient(135deg, #3bf7ff 0%, #00c8ff 65%, #f4c553 140%);
+  box-shadow: 0 10px 28px rgba(0, 224, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(0, 224, 255, 0.48);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  width: 100%;
+  border: 1px solid rgba(0, 240, 255, 0.34);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(0, 240, 255, 0.08);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(0, 240, 255, 0.16);
+  border-color: rgba(0, 240, 255, 0.62);
+}
+
+.portal-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(0, 240, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.portal-link {
+  color: var(--cyan);
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.portal-link:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   HUD Superior e Inferior durante la Experiencia AR
+   ========================================================================== */
+
+#ar-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#ar-hud.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--cyan-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hud-logo-text {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.hud-logo-text span {
+  color: var(--gold);
+}
+
+.hud-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-left: 1px solid rgba(0, 240, 255, 0.28);
+  padding-left: 9px;
+}
+
+.hud-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--cyan-border);
+  background: var(--glass);
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+  text-decoration: none;
+}
+
+.icon-btn:hover {
+  background: rgba(0, 240, 255, 0.18);
+  border-color: var(--cyan);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn.muted {
+  color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Tarjeta de Diálogo / Subtítulos Holográficos */
+.hud-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+.speech-card {
+  width: 100%;
+  background: var(--glass-strong);
+  border: 1px solid var(--cyan-border);
+  border-radius: var(--radius-lg);
+  padding: 10px 15px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.48),
+    0 0 22px rgba(0, 240, 255, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+
+.speech-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--gold), transparent);
+}
+
+.speech-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.speaker-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.wave-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 13px;
+}
+
+.wave-bars span {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cyan);
+  transition: height 0.15s ease;
+}
+
+.wave-bars.speaking span {
+  animation: audioBar 0.7s ease-in-out infinite;
+}
+
+.wave-bars.speaking span:nth-child(2) { animation-delay: 0.12s; }
+.wave-bars.speaking span:nth-child(3) { animation-delay: 0.24s; }
+.wave-bars.speaking span:nth-child(4) { animation-delay: 0.36s; }
+
+@keyframes audioBar {
+  0%, 100% { height: 4px; }
+  50% { height: 13px; }
+}
+
+.speech-text {
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--text-main);
+  min-height: 40px;
+}
+
+/* Botones de interacción del holograma */
+.controls-dock {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.chip-btn {
+  border: 1px solid rgba(0, 240, 255, 0.34);
+  background: var(--glass);
+  color: var(--text-main);
+  border-radius: var(--radius-pill);
+  padding: 8px 13px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.18s ease;
+}
+
+.chip-btn:hover {
+  background: rgba(0, 240, 255, 0.18);
+  border-color: var(--cyan);
+}
+
+.chip-btn.active {
+  background: rgba(0, 240, 255, 0.24);
+  border-color: var(--cyan);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.28);
+}
+
+.chip-btn.gold-accent {
+  border-color: rgba(244, 197, 83, 0.5);
+  color: #fff3d2;
+}
+
+.chip-btn.gold-accent:hover {
+  background: rgba(244, 197, 83, 0.2);
+}
+
+.gesture-hint {
+  font-size: 11px;
+  color: rgba(206, 235, 255, 0.65);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  text-align: center;
+}
+
+/* Toast de notificaciones */
+#toast {
+  position: fixed;
+  top: calc(68px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 25;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(3, 18, 38, 0.88);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 400px) {
+  .portal-card { padding: 20px 18px; }
+  .portal-title { font-size: 23px; }
+  .chip-btn { padding: 7px 11px; font-size: 11.5px; }
+  .speech-text { font-size: 13px; }
+}

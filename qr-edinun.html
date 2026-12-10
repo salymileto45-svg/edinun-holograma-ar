@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDINUN · Código QR Imprimible (Holograma AR)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050c19;
+      --panel: rgba(10, 26, 52, 0.86);
+      --cyan: #00f0ff;
+      --gold: #f4c553;
+      --navy: #0a1b38;
+      --text: #edf8ff;
+      --muted: rgba(206, 235, 255, 0.74);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(0, 240, 255, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(244, 197, 83, 0.12), transparent 48%),
+        var(--bg);
+      padding: 28px 18px 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .back-link:hover { background: rgba(0, 240, 255, 0.16); }
+
+    .layout {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .config-panel {
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 22px;
+      padding: 24px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .config-panel h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #fff, #9ef7ff 60%, #f4c553);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .config-panel p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.36);
+      background: rgba(3, 10, 22, 0.85);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.16);
+    }
+
+    .hint-box {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(244, 197, 83, 0.09);
+      border: 1px solid rgba(244, 197, 83, 0.32);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #f9eac4;
+    }
+
+    .hint-box strong { color: #ffd97d; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 155px;
+      border: none;
+      border-radius: 13px;
+      padding: 13px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      color: #041322;
+      background: linear-gradient(135deg, #3bf7ff, #00c4ff 70%, #f4c553 140%);
+      box-shadow: 0 10px 26px rgba(0, 224, 255, 0.28);
+    }
+
+    .btn-outline {
+      color: var(--text);
+      background: rgba(0, 240, 255, 0.09);
+      border: 1px solid rgba(0, 240, 255, 0.36);
+    }
+
+    /* Tarjeta / Afiche Imprimible EDINUN */
+    .printable-card {
+      background: linear-gradient(170deg, #0b1e3f 0%, #071329 100%);
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      border-radius: 26px;
+      padding: 26px 24px 24px;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55), 0 0 32px rgba(0, 240, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .printable-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--cyan), var(--gold), var(--cyan));
+    }
+
+    .card-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .card-brand span { color: var(--gold); }
+
+    .card-sub {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .qr-stage {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      border: 3px solid rgba(0, 240, 255, 0.45);
+      margin-bottom: 18px;
+    }
+
+    #qr-canvas {
+      width: 240px;
+      height: 240px;
+      display: block;
+    }
+
+    .card-character-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-character-row img {
+      height: 76px;
+      width: auto;
+      filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.55));
+      flex-shrink: 0;
+    }
+
+    .card-character-row h2 {
+      font-size: 15px;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .card-character-row p {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .card-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .card-steps div {
+      background: rgba(0, 240, 255, 0.07);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .card-steps strong {
+      display: block;
+      color: var(--gold);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .url-caption {
+      margin-top: 12px;
+      font-size: 11px;
+      color: rgba(206, 235, 255, 0.55);
+      word-break: break-all;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0;
+        display: block;
+      }
+      .topbar, .config-panel { display: none !important; }
+      .layout { display: block; max-width: 100%; }
+      .printable-card {
+        max-width: 440px;
+        margin: 24px auto;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back-link" href="index.html">← Volver al Holograma AR</a>
+    <span style="font-size:13px; color: var(--muted);">Generador Oficial de Código QR · EDINUN</span>
+  </div>
+
+  <main class="layout">
+    <section class="config-panel">
+      <h1>Código QR de Bienvenida Holográfica EDINUN</h1>
+      <p>
+        Al escanear este código QR con la cámara de cualquier celular, el visitante abrirá directamente la experiencia de <strong>Realidad Aumentada tipo holograma</strong> donde nuestro personaje le dará la bienvenida a EDINUN.
+      </p>
+
+      <div class="field">
+        <label for="qr-url">URL pública de tu página HTML (HTTPS)</label>
+        <input id="qr-url" class="url-input" type="url" placeholder="https://tu-sitio.netlify.app/index.html" />
+      </div>
+
+      <div class="hint-box">
+        <strong>Importante para celulares:</strong> Los navegadores móviles requieren <strong>HTTPS</strong> para activar la cámara AR. Sube esta carpeta gratis en 1 minuto a <strong>Netlify Drop</strong> (<code>app.netlify.com/drop</code>), <strong>Vercel</strong> o <strong>GitHub Pages</strong>, pega aquí la URL resultante y descarga o imprime el QR.
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-download-qr" class="btn btn-cyan" type="button">⬇ Descargar QR (PNG)</button>
+        <button id="btn-print-card" class="btn btn-outline" type="button">🖨 Imprimir Tarjeta EDINUN</button>
+      </div>
+    </section>
+
+    <article class="printable-card" aria-label="Tarjeta imprimible con código QR de EDINUN">
+      <div class="card-brand">EDINUN <span>AR</span></div>
+      <div class="card-sub">Experiencia Holográfica de Bienvenida</div>
+
+      <div class="qr-stage">
+        <canvas id="qr-canvas" width="480" height="480"></canvas>
+      </div>
+
+      <div class="card-character-row">
+        <img id="card-char-img" src="assets/personaje-edinun.png" alt="Personaje de bienvenida EDINUN" />
+        <div>
+          <h2>¡Escanea y saluda a nuestro holograma!</h2>
+          <p>Apunta la cámara de tu teléfono al código QR para proyectar la bienvenida oficial a EDINUN en Realidad Aumentada.</p>
+        </div>
+      </div>
+
+      <div class="card-steps">
+        <div><strong>1. Escanea</strong>Usa la cámara de tu celular</div>
+        <div><strong>2. Activa AR</strong>Toca «Iniciar Holograma»</div>
+        <div><strong>3. Explora</strong>Escucha y gira el holograma</div>
+      </div>
+
+      <div id="url-caption" class="url-caption"></div>
+    </article>
+  </main>
+
+  <script src="assets/personaje-data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    (function () {
+      const urlInput = document.getElementById('qr-url');
+      const qrCanvas = document.getElementById('qr-canvas');
+      const urlCaption = document.getElementById('url-caption');
+      const btnDownload = document.getElementById('btn-download-qr');
+      const btnPrint = document.getElementById('btn-print-card');
+      const cardImg = document.getElementById('card-char-img');
+
+      if (cardImg && window.EDINUN_CHARACTER_DATA_URI) {
+        cardImg.onerror = () => { cardImg.src = window.EDINUN_CHARACTER_DATA_URI; };
+      }
+
+      // Calcular URL inicial apuntando a index.html
+      let defaultUrl = window.location.href.replace(/qr-edinun\.html.*$/i, 'index.html');
+      if (defaultUrl.startsWith('file://')) {
+        defaultUrl = 'https://edinun-holograma-ar.netlify.app/';
+      }
+      urlInput.value = defaultUrl;
+
+      function renderQR(value) {
+        const text = (value || '').trim() || 'https://edinun.com';
+        urlCaption.textContent = text;
+
+        const ctx = qrCanvas.getContext('2d');
+        const size = qrCanvas.width;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        if (typeof qrcode !== 'function') {
+          ctx.fillStyle = '#0a1b38';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Conéctate a internet para generar el QR', size / 2, size / 2);
+          return;
+        }
+
+        const qr = qrcode(0, 'H');
+        qr.addData(text);
+        qr.make();
+
+        const count = qr.getModuleCount();
+        const quietZone = 3;
+        const totalModules = count + quietZone * 2;
+        const cell = size / totalModules;
+
+        ctx.fillStyle = '#0a1b38';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              const x = (c + quietZone) * cell;
+              const y = (r + quietZone) * cell;
+              ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+
+        // Emblema central sutil "EDINUN" (nivel de corrección H soporta hasta 30% de oclusión)
+        const badgeW = size * 0.26;
+        const badgeH = size * 0.11;
+        const bx = (size - badgeW) / 2;
+        const by = (size - badgeH) / 2;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx - 5, by - 5, badgeW + 10, badgeH + 10);
+        ctx.fillStyle = '#0a1b38';
+        ctx.fillRect(bx, by, badgeW, badgeH);
+        ctx.strokeStyle = '#f4c553';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, badgeW, badgeH);
+
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = '700 20px "Space Grotesk", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('EDINUN', size / 2, size / 2 + 1);
+      }
+
+      urlInput.addEventListener('input', () => renderQR(urlInput.value));
+
+      btnDownload.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = 'QR-EDINUN-Holograma-AR.png';
+        a.href = qrCanvas.toDataURL('image/png');
+        a.click();
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+
+      renderQR(urlInput.value);
+    })();
+  </script>
+</body>
+</html>
